@@ -516,6 +516,26 @@
       es: "Del mapa mental al prototipo"
     },
 
+    "home.card14.alt": {
+      en: "Lembrar & Florescer: date reminders that turn into flowers from a nearby florist",
+      pt: "Lembrar & Florescer: lembretes de datas que viram flores de uma floricultura perto",
+      es: "Lembrar & Florescer: recordatorios de fechas que se convierten en flores de una florería cercana"
+    },
+    "home.card14.name": { en: "Lembrar & Florescer", pt: "Lembrar & Florescer", es: "Lembrar & Florescer" },
+    "home.card14.desc": {
+      en: "An app that remembers the dates you care about and sends flowers from a nearby florist.",
+      pt: "Um app que guarda as datas que importam e envia flores de uma floricultura perto.",
+      es: "Una app que guarda las fechas que importan y envía flores de una florería cercana."
+    },
+    "home.card14.tag1": { en: "Mobile App", pt: "App mobile", es: "App móvil" },
+    "home.card14.tag2": { en: "WhatsApp", pt: "WhatsApp", es: "WhatsApp" },
+    "home.card14.tag3": { en: "Concept", pt: "Conceito", es: "Concepto" },
+    "home.card14.link": {
+      en: "Business plan to clickable prototype",
+      pt: "Do plano de negócios ao protótipo",
+      es: "Del plan de negocios al prototipo"
+    },
+
     "home.card11.alt": {
       en: "Blueprint: workflow tool redesigned and built with Jala University students",
       pt: "Blueprint: ferramenta de fluxos redesenhada e construída com alunos da Jala University",
