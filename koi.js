@@ -154,7 +154,7 @@ function initKoi(canvas, section, opts) {
   if (stainEl) {
     sc = document.createElement("canvas");
     sc.className = "koi-stain"; sc.setAttribute("aria-hidden", "true");
-    sc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;mix-blend-mode:darken";
+    sc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;mix-blend-mode:darken";
     section.appendChild(sc);
     sctx = sc.getContext("2d");
   }
@@ -563,19 +563,30 @@ function initKoi(canvas, section, opts) {
   /* opts.behind: a selector. The fish swims behind every match: its box (with its
      rounded corners) is erased from the koi canvas each frame, so a page-wide layer
      sitting over the content still reads as water under those elements. */
-  var behindSel = opts && opts.behind, behindEls = [], behindScan = 0;
+  /* opts.behindBox "::before": erase only the element's ::before box (insets read in
+     px), e.g. a mockup's browser window without the screenshot's shadow margin.
+     Rescanned every frame then, since which element matches can change on click. */
+  var behindSel = opts && opts.behind, behindBefore = opts && opts.behindBox === "::before", behindEls = [], behindScan = 0;
   function occlude() {
     if (!behindSel) return;
-    if ((behindScan -= 0.016) <= 0) { behindEls = Array.prototype.slice.call(document.querySelectorAll(behindSel)); behindScan = 1; }
+    if (behindBefore || (behindScan -= 0.016) <= 0) { behindEls = Array.prototype.slice.call(document.querySelectorAll(behindSel)); behindScan = 1; }
     var s = section.getBoundingClientRect();
     ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000";
     behindEls.forEach(function (el) {
       var r = el.getBoundingClientRect();
       if (!r.width || r.bottom < s.top || r.top > s.bottom || r.right < s.left || r.left > s.right) return;
+      var x = r.left - s.left, y = r.top - s.top, w = r.width, h = r.height;
       var rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      if (behindBefore) {
+        var b = getComputedStyle(el, "::before"), k = el.offsetWidth ? r.width / el.offsetWidth : 1;
+        var l = (parseFloat(b.left) || 0) * k, rt = (parseFloat(b.right) || 0) * k;
+        var tp = (parseFloat(b.top) || 0) * k, bt = (parseFloat(b.bottom) || 0) * k;
+        x += l; y += tp; w -= l + rt; h -= tp + bt;
+        if (w <= 0 || h <= 0) return;
+      }
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(r.left - s.left, r.top - s.top, r.width, r.height, rad);
-      else ctx.rect(r.left - s.left, r.top - s.top, r.width, r.height);
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad);
+      else ctx.rect(x, y, w, h);
       ctx.fill();
     });
     ctx.restore();

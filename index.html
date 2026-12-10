@@ -684,6 +684,20 @@
       outline-offset: 6px;
     }
 
+    /* koi depth: the fish swim over the side mockups and under the front one. The koi
+       canvas sits above .mock-frame and koi.js erases the front card's window from it
+       (opts.behind); headline and socials stay above the fish. */
+    @media (min-width:861px) {
+      #koiCanvas {
+        z-index: 2;
+      }
+
+      .hero2-content,
+      .hero2-actions {
+        z-index: 3;
+      }
+    }
+
     /* caption under the front card. The Work section slides up over the bottom of
        the mockups (its negative margin-top), so the caption sits centred in that
        overlap band and stacks above Work (z-index 2) to stay visible. */
@@ -3141,7 +3155,7 @@
       }
 
       initKineticCanvas(document.getElementById("kineticCanvas"), document.querySelector(".hero2"));
-      initKoi(document.getElementById("koiCanvas"), document.querySelector(".hero2"), { stain: document.getElementById("heroHeadline") });
+      initKoi(document.getElementById("koiCanvas"), document.querySelector(".hero2"), { stain: document.getElementById("heroHeadline"), behind: '.mock-card[data-slot="front"]', behindBox: "::before" });
       initKineticCanvas(document.getElementById("kineticCanvas2"), document.getElementById("testiClosingWrap"));
       initKoi(document.getElementById("koiCanvas2"), document.getElementById("testiClosingWrap"));
   /* hero headline: shrink/grow so the sentence always fits on one line */
