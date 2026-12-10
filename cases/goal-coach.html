@@ -253,6 +253,7 @@ section+section{border-top:1px solid var(--line);}
 .img-slot.hero-slot{aspect-ratio:16/9;border-radius:var(--radius-lg);}
 .img-slot.step-slot{aspect-ratio:4/5;margin-bottom:20px;}
 .img-slot.wide-slot{aspect-ratio:4/3;}
+.img-placeholder.step-img{margin-bottom:20px;}
 
 /* stats */
 .stat-num{font-family:var(--serif);font-style:italic;font-weight:500;font-size:48px;line-height:1;color:var(--accent);margin-bottom:14px;}
@@ -282,6 +283,14 @@ section+section{border-top:1px solid var(--line);}
 .spec-value a{color:var(--accent);}
 .spec-value a:hover{text-decoration:underline;}
 @media (prefers-reduced-motion: reduce){.btn-accent{transition:none;}}
+.zoomable{cursor:zoom-in;}
+.lightbox{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:clamp(14px,5vh,60px) clamp(14px,5vw,60px);background:rgba(8,10,13,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;visibility:hidden;transition:opacity .28s var(--ease),visibility .28s;overflow-y:auto;overscroll-behavior:contain;cursor:zoom-out;}
+.lightbox.is-open{opacity:1;visibility:visible;}
+.lightbox img{width:auto;max-width:min(1400px,100%);max-height:calc(100vh - 80px);height:auto;margin:auto;border-radius:var(--radius-md);transform:scale(.96);transition:transform .28s var(--ease);cursor:default;}
+.lightbox.is-open img{transform:scale(1);}
+.lightbox-close{position:fixed;top:16px;right:18px;z-index:2001;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(20,25,30,.72);color:var(--ink);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s var(--ease),transform .3s var(--ease);}
+.lightbox-close:hover{background:var(--surface);transform:rotate(90deg);}
+@media (max-width:600px){.lightbox{padding:10px;}}
 </style>
 </head>
 <body>
@@ -323,7 +332,7 @@ section+section{border-top:1px solid var(--line);}
       <div><div class="spec-label" data-i18n="gc.hero.spec4.label">Live</div><div class="spec-value"><a href="https://www.goalcoach.com.br" target="_blank" rel="noopener">goalcoach.com.br</a></div></div>
     </div>
 
-    <div class="img-slot hero-slot rv" data-i18n="gc.slot.hero">[Cover: site home + daily email on a phone]</div>
+    <div class="hero-banner rv"><img src="../Img/goal-coach/gc-cover.webp" width="1920" height="1080" alt="Goal Coach site with the goals form, next to the daily plan email on a phone" data-i18n-attr="alt:gc.slot.hero"></div>
   </header>
 
   <!-- PROBLEM -->
@@ -371,19 +380,19 @@ section+section{border-top:1px solid var(--line);}
       <h2 class="sec-title rv" data-i18n-html="gc.sol.title">Three steps,<span class="it">and the plan arrives on its own</span></h2>
       <div class="grid-3 rv">
         <div class="flow-step">
-          <div class="img-slot step-slot" data-i18n="gc.slot.step1">[Screenshot: context and goals]</div>
+          <div class="img-placeholder filled step-img"><img src="../Img/goal-coach/gc-step-1.webp" width="1200" height="1500" loading="lazy" alt="Form with the current context, three goals and the Complete option selected" data-i18n-attr="alt:gc.slot.step1"></div>
           <div class="step-num">01</div>
           <div class="insight-title" data-i18n="gc.sol.s1.title">Share your situation</div>
           <p class="insight-text" data-i18n="gc.sol.s1.body">Current context, a few goals and the kind of help you want: motivational, practical or complete.</p>
         </div>
         <div class="flow-step">
-          <div class="img-slot step-slot" data-i18n="gc.slot.step2">[Screenshot: plan generated on the site]</div>
+          <div class="img-placeholder filled step-img"><img src="../Img/goal-coach/gc-step-2.webp" width="1200" height="1500" loading="lazy" alt="Plan generated on the site: a quote, a personal message and concrete actions" data-i18n-attr="alt:gc.slot.step2"></div>
           <div class="step-num">02</div>
           <div class="insight-title" data-i18n="gc.sol.s2.title">Get the plan right away</div>
           <p class="insight-text" data-i18n="gc.sol.s2.body">A personal message and actions with deadlines, which can be checked off as done.</p>
         </div>
         <div class="flow-step">
-          <div class="img-slot step-slot" data-i18n="gc.slot.step3">[Screenshot: 8 a.m. email on a phone]</div>
+          <div class="img-placeholder filled step-img"><img src="../Img/goal-coach/gc-step-3.webp" width="1200" height="1500" loading="lazy" alt="Daily plan email open on a phone at 8 a.m." data-i18n-attr="alt:gc.slot.step3"></div>
           <div class="step-num">03</div>
           <div class="insight-title" data-i18n="gc.sol.s3.title">Every day at 8 a.m.</div>
           <p class="insight-text" data-i18n="gc.sol.s3.body">A new plan in your inbox, generated for that day, with no need to open the site.</p>
@@ -425,7 +434,7 @@ section+section{border-top:1px solid var(--line);}
       </div>
       <div class="grid-2 rv" style="margin-top:28px;">
         <div class="img-slot wide-slot" data-i18n="gc.slot.dark">[Before and after: email in iPhone dark mode]</div>
-        <div class="img-slot wide-slot" data-i18n="gc.slot.fade">[Screenshot: trial-end email with the fade and both plans]</div>
+        <div class="img-placeholder filled"><img src="../Img/goal-coach/gc-trial-end.webp" width="1600" height="1200" loading="lazy" alt="Trial-end email: the first action readable, the others fading out, and the two Pro plans" data-i18n-attr="alt:gc.slot.fade"></div>
       </div>
     </div>
   </section>
@@ -484,19 +493,19 @@ section+section{border-top:1px solid var(--line);}
     <div class="container">
       <div class="eyebrow rv" data-i18n="gc.launch.eyebrow">Launch and First Signals</div>
       <h2 class="sec-title rv" data-i18n-html="gc.launch.title">If it helped me,<span class="it">can it help others?</span></h2>
-      <p class="sec-lede rv" data-i18n="gc.launch.body">That was the launch question. I started with family and friends, collected feedback and then told the story on LinkedIn on 10/20/2026, inviting anyone with ten things to do and no idea where to start. First-week numbers.</p>
+      <p class="sec-lede rv" data-i18n="gc.launch.body">That was the launch question. I started with family and friends, collected feedback and then told the story on LinkedIn on 10/20/2026, inviting anyone with ten things to do and no idea where to start. These are the first signals of a newly launched MVP: early validation, not scale.</p>
       <div class="grid-3 rv">
         <div class="insight-card">
-          <div class="stat-num">[N]</div>
-          <p class="insight-text" data-i18n="gc.launch.m1">people on the trial</p>
+          <div class="stat-num">77</div>
+          <p class="insight-text" data-i18n="gc.launch.m1">emails opened</p>
         </div>
         <div class="insight-card">
-          <div class="stat-num">[N]%</div>
-          <p class="insight-text" data-i18n="gc.launch.m2">opened the email on consecutive days</p>
+          <div class="stat-num">50%</div>
+          <p class="insight-text" data-i18n="gc.launch.m2">of the 24 active users opened the email on consecutive days</p>
         </div>
         <div class="insight-card">
-          <div class="stat-num">[N]</div>
-          <p class="insight-text" data-i18n="gc.launch.m3">Pro subscribers</p>
+          <div class="stat-num" data-i18n="gc.launch.m3.num">Live</div>
+          <p class="insight-text" data-i18n="gc.launch.m3">MVP in production, with real checkout via Stripe</p>
         </div>
       </div>
       <div class="quote-card rv">
@@ -564,6 +573,11 @@ section+section{border-top:1px solid var(--line);}
 
 </main>
 
+<div class="lightbox" id="lightbox" aria-hidden="true" role="dialog">
+  <button class="lightbox-close" type="button" aria-label="Close">&times;</button>
+  <img src="" alt="">
+</div>
+
 <footer>
   <div class="foot-bottom">
     <span data-i18n="common.footer.rights">© 2026 João Abdalla. All rights reserved.</span>
@@ -624,6 +638,32 @@ section+section{border-top:1px solid var(--line);}
       if (nav.classList.contains("is-open") && !e.target.closest(".nav-inner")) close();
     });
     window.addEventListener("scroll", close, { passive: true });
+  })();
+</script>
+
+<script>
+  /* lightbox — zoom every screen of the case */
+  (function(){
+    var lb=document.getElementById('lightbox');
+    if(!lb) return;
+    var lbImg=lb.querySelector('img');
+    function open(src,alt){
+      lbImg.src=src;lbImg.alt=alt||'';lb.scrollTop=0;
+      lb.classList.add('is-open');lb.setAttribute('aria-hidden','false');
+      document.body.style.overflow='hidden';
+    }
+    function close(){
+      lb.classList.remove('is-open');lb.setAttribute('aria-hidden','true');
+      document.body.style.overflow='';
+      setTimeout(function(){if(!lb.classList.contains('is-open'))lbImg.removeAttribute('src');},300);
+    }
+    document.querySelectorAll('main img').forEach(function(im){
+      if(im.closest('a')) return;
+      im.classList.add('zoomable');
+      im.addEventListener('click',function(){open(im.currentSrc||im.src,im.alt);});
+    });
+    lb.addEventListener('click',function(e){if(e.target!==lbImg)close();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&lb.classList.contains('is-open'))close();});
   })();
 </script>
 

@@ -42,9 +42,9 @@ window.I18N_PAGE_STRINGS = {
   "gc.hero.spec3.label": { en: "Stack", pt: "Stack", es: "Stack" },
   "gc.hero.spec4.label": { en: "Live", pt: "No ar", es: "En vivo" },
   "gc.slot.hero": {
-    en: "[Cover: site home + daily email on a phone]",
-    pt: "[Imagem principal: home do site + e-mail diário no celular]",
-    es: "[Portada: home del sitio + correo diario en el celular]"
+    en: "Goal Coach site with the goals form, next to the daily plan email on a phone",
+    pt: "Site do Goal Coach com o formulário de objetivos, ao lado do e-mail do plano diário no celular",
+    es: "Sitio de Goal Coach con el formulario de objetivos, junto al correo del plan diario en el celular"
   },
 
   /* ─────────── PROBLEM ─────────── */
@@ -104,9 +104,9 @@ window.I18N_PAGE_STRINGS = {
     es: "Tres pasos<span class=\"it\">y el plan llega solo</span>"
   },
   "gc.slot.step1": {
-    en: "[Screenshot: context and goals]",
-    pt: "[Print: contexto e objetivos]",
-    es: "[Captura: contexto y objetivos]"
+    en: "Form with the current context, three goals and the Complete option selected",
+    pt: "Formulário com o contexto atual, três objetivos e a opção Completo selecionada",
+    es: "Formulario con el contexto actual, tres objetivos y la opción Completo seleccionada"
   },
   "gc.sol.s1.title": { en: "Share your situation", pt: "Conte sua situação", es: "Cuenta tu situación" },
   "gc.sol.s1.body": {
@@ -115,9 +115,9 @@ window.I18N_PAGE_STRINGS = {
     es: "Contexto actual, algunos objetivos y el tipo de ayuda: motivacional, práctica o completa."
   },
   "gc.slot.step2": {
-    en: "[Screenshot: plan generated on the site]",
-    pt: "[Print: plano gerado no site]",
-    es: "[Captura: plan generado en el sitio]"
+    en: "Plan generated on the site: a quote, a personal message and concrete actions",
+    pt: "Plano gerado no site: uma citação, uma mensagem pessoal e as ações concretas",
+    es: "Plan generado en el sitio: una cita, un mensaje personal y las acciones concretas"
   },
   "gc.sol.s2.title": { en: "Get the plan right away", pt: "Receba o plano na hora", es: "Recibe el plan al instante" },
   "gc.sol.s2.body": {
@@ -126,9 +126,9 @@ window.I18N_PAGE_STRINGS = {
     es: "Un mensaje personal y acciones con plazo, que se pueden marcar como hechas."
   },
   "gc.slot.step3": {
-    en: "[Screenshot: 8 a.m. email on a phone]",
-    pt: "[Print: e-mail das 8h no celular]",
-    es: "[Captura: correo de las 8 en el celular]"
+    en: "Daily plan email open on a phone at 8 a.m.",
+    pt: "E-mail do plano diário aberto no celular às 8h",
+    es: "Correo del plan diario abierto en el celular a las 8"
   },
   "gc.sol.s3.title": { en: "Every day at 8 a.m.", pt: "Todo dia às 8h", es: "Todos los días a las 8" },
   "gc.sol.s3.body": {
@@ -198,9 +198,9 @@ window.I18N_PAGE_STRINGS = {
     es: "[Antes y después: correo en el modo oscuro del iPhone]"
   },
   "gc.slot.fade": {
-    en: "[Screenshot: trial-end email with the fade and both plans]",
-    pt: "[Print: e-mail de fim de teste com o fade e os dois planos]",
-    es: "[Captura: correo de fin de prueba con el desvanecido y los dos planes]"
+    en: "Trial-end email: the first action readable, the others fading out, and the two Pro plans",
+    pt: "E-mail de fim do teste: a primeira ação legível, as outras sumindo e os dois planos Pro",
+    es: "Correo de fin de prueba: la primera acción legible, las demás desvaneciéndose y los dos planes Pro"
   },
 
   /* ─────────── BUSINESS MODEL ─────────── */
@@ -274,17 +274,26 @@ window.I18N_PAGE_STRINGS = {
     es: "Si me ayudó,<span class=\"it\">¿puede ayudar a otras personas?</span>"
   },
   "gc.launch.body": {
-    en: "That was the launch question. I started with family and friends, collected feedback and then told the story on LinkedIn on 10/20/2026, inviting anyone with ten things to do and no idea where to start. First-week numbers.",
-    pt: "Essa era a pergunta do lançamento. Comecei por família e amigos, coletei feedback e depois contei a história no LinkedIn em 20/10/2026, convidando quem estivesse com dez coisas para fazer e sem saber por onde começar. Números da primeira semana.",
-    es: "Esa era la pregunta del lanzamiento. Empecé por familia y amigos, recogí feedback y después conté la historia en LinkedIn el 20/10/2026, invitando a quien tuviera diez cosas por hacer y no supiera por dónde empezar. Números de la primera semana."
+    en: "That was the launch question. I started with family and friends, collected feedback and then told the story on LinkedIn on 10/20/2026, inviting anyone with ten things to do and no idea where to start. These are the first signals of a newly launched MVP: early validation, not scale.",
+    pt: "Essa era a pergunta do lançamento. Comecei por família e amigos, coletei feedback e depois contei a história no LinkedIn em 20/10/2026, convidando quem estivesse com dez coisas para fazer e sem saber por onde começar. Estes são os primeiros sinais de um MVP recém-lançado: validação inicial, não escala.",
+    es: "Esa era la pregunta del lanzamiento. Empecé por familia y amigos, recogí feedback y después conté la historia en LinkedIn el 20/10/2026, invitando a quien tuviera diez cosas por hacer y no supiera por dónde empezar. Estas son las primeras señales de un MVP recién lanzado: validación inicial, no escala."
   },
-  "gc.launch.m1": { en: "people on the trial", pt: "pessoas em teste", es: "personas en prueba" },
+  "gc.launch.m1": {
+    en: "emails opened",
+    pt: "e-mails abertos",
+    es: "correos abiertos"
+  },
   "gc.launch.m2": {
-    en: "opened the email on consecutive days",
-    pt: "abriram o e-mail em dias seguidos",
-    es: "abrieron el correo en días seguidos"
+    en: "of the 24 active users opened the email on consecutive days",
+    pt: "dos 24 usuários ativos abriram o e-mail em dias seguidos",
+    es: "de los 24 usuarios activos abrieron el correo en días seguidos"
   },
-  "gc.launch.m3": { en: "Pro subscribers", pt: "assinantes Pro", es: "suscriptores Pro" },
+  "gc.launch.m3.num": { en: "Live", pt: "No ar", es: "En vivo" },
+  "gc.launch.m3": {
+    en: "MVP in production, with real checkout via Stripe",
+    pt: "MVP em produção, com checkout real via Stripe",
+    es: "MVP en producción, con checkout real vía Stripe"
+  },
   "gc.launch.quote.label": { en: "User Feedback", pt: "Feedback de usuário", es: "Feedback de usuario" },
   "gc.launch.quote.text": {
     en: "\"Nobody opens email anymore. It would be nice to get it on WhatsApp.\"",

@@ -11,6 +11,136 @@
    of light sweeps from head to tail and each part of the body changes as the light
    passes it: mk(f, k) is the dragon amount (0 koi .. 1 dragon) at body position k.
    As a dragon the green one chases a pearl that sits on the cursor. */
+/* pond: hovering a link or button lights the water under it with a soft green glow
+   and lets a few pellets of food fall beside it (clicking open water does too).
+   Each pellet lands with a ripple, drifts on the surface, and the fish notice it
+   after a moment, swim over a little faster and suck it in. */
+
+/* ambient sound, shared by every pond on the page. Everything is synthesized
+   (no files): filtered noise for the water, short pitched sines for drops and
+   gulps. Off by default; the toggle (bottom-left) is the user gesture that
+   starts it, and the choice is remembered. */
+var KoiSound = (function () {
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var on = lsGet("koi.sound") === "1", ac = null, master = null, amb = null, fx = null;
+  var ponds = {}, lastPlop = 0, btn = null, armed = false;
+  function noise(sec) {
+    var b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function loop(buf) { var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; }
+  function lfo(freq, depth, param) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; g.gain.value = depth; o.connect(g); g.connect(param); o.start();
+  }
+  function build() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (ac || !AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    amb = ac.createGain(); amb.gain.value = 0; amb.connect(master);
+    fx = ac.createGain(); fx.gain.value = 1; fx.connect(master);
+    var buf = noise(4);
+    /* deep, slow body of water: low-passed noise whose cutoff breathes */
+    var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 380; lp.Q.value = 0.3;
+    loop(buf).connect(lp); lp.connect(amb); lfo(0.05, 140, lp.frequency);
+    /* faint shimmer on top, swelling and fading like a light current */
+    var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2600; bp.Q.value = 0.9;
+    var sg = ac.createGain(); sg.gain.value = 0.07;
+    loop(buf).connect(bp); bp.connect(sg); sg.connect(amb); lfo(0.11, 0.05, sg.gain);
+  }
+  function anyPond() { for (var k in ponds) if (ponds[k]) return true; return false; }
+  function mix() {
+    if (!ac) return;
+    var now = ac.currentTime;
+    master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.9 : 0.25);
+    amb.gain.cancelScheduledValues(now); amb.gain.setTargetAtTime(on && anyPond() ? 0.16 : 0, now, 1.2);
+  }
+  function start() {
+    if (!on) return;
+    build(); if (!ac) return;
+    if (ac.state !== "running") ac.resume();
+    mix();
+  }
+  /* a remembered "on" still needs a gesture before the browser lets audio play */
+  function arm() {
+    if (armed) return; armed = true;
+    function go() { start(); ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.removeEventListener(ev, go, true); }); }
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, go, true); });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!ac) return;
+    if (document.hidden) ac.suspend(); else if (on) ac.resume();
+  });
+  /* one pitched sine blip: f0 -> f1 over `dur`, short attack, soft decay */
+  function blip(f0, f1, dur, peak, decay, pan, delay) {
+    var t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(), out = g;
+    o.type = "sine"; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+    o.connect(g);
+    if (ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+    out.connect(fx); o.start(t0); o.stop(t0 + decay + 0.05);
+  }
+  function ready() { return on && ac && ac.state === "running"; }
+  function pan(x) { return Math.max(-1, Math.min(1, (x * 2 - 1) * 0.45)); }
+  function ui() {
+    if (btn || !document.body) return;
+    var pt = (document.documentElement.lang || "").toLowerCase().indexOf("pt") === 0;
+    var st = document.createElement("style");
+    st.textContent =
+      ".koi-sound{position:fixed;left:20px;bottom:20px;z-index:80;width:40px;height:40px;padding:0;border-radius:50%;" +
+      "display:grid;place-items:center;background:rgba(17,22,26,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);" +
+      "border:1px solid rgba(236,246,228,.12);color:rgba(244,246,243,.55);cursor:pointer;opacity:0;transform:translateY(6px);" +
+      "transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1),color .25s,border-color .25s,box-shadow .5s}" +
+      ".koi-sound.in{opacity:1;transform:none}" +
+      ".koi-sound:hover{color:#F4F6F3;border-color:rgba(194,252,80,.32);box-shadow:0 0 18px rgba(194,252,80,.12)}" +
+      ".koi-sound:active{transform:scale(.94)}" +
+      ".koi-sound:focus-visible{outline:2px solid #C2FC50;outline-offset:3px}" +
+      ".koi-sound[aria-pressed=true]{color:#C2FC50}" +
+      ".koi-sound svg{width:18px;height:18px}.koi-sound path{transition:opacity .3s}" +
+      ".koi-sound[aria-pressed=false] .w,.koi-sound[aria-pressed=true] .x{opacity:0}";
+    document.head.appendChild(st);
+    btn = document.createElement("button");
+    btn.type = "button"; btn.className = "koi-sound";
+    var label = pt ? "Som ambiente do lago" : "Pond ambient sound";
+    btn.setAttribute("aria-label", label); btn.title = label;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 9.5h3l4.5-4v13l-4.5-4H4z"/>' +
+      '<path class="w" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.6a7.8 7.8 0 0 1 0 10.8"/>' +
+      '<path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.addEventListener("click", function () {
+      on = !on; lsSet("koi.sound", on ? "1" : "0");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) start(); else mix();
+    });
+    document.body.appendChild(btn);
+    setTimeout(function () { btn.classList.add("in"); }, 1600);
+    if (on) arm();
+  }
+  return {
+    ui: ui,
+    pond: function (id, v) { ponds[id] = v; mix(); },
+    /* pellet touching the water: a small rising "plip" */
+    plop: function (x) {
+      if (!ready()) return;
+      var n = performance.now(); if (n - lastPlop < 70) return; lastPlop = n;
+      var r = 0.85 + Math.random() * 0.35;
+      blip(560 * r, 1250 * r, 0.06, 0.03 + Math.random() * 0.015, 0.14, pan(x));
+    },
+    /* fish taking a pellet: two soft low bubbles */
+    gulp: function (x) {
+      if (!ready()) return;
+      var r = 0.9 + Math.random() * 0.2;
+      blip(210 * r, 430 * r, 0.07, 0.05, 0.16, pan(x));
+      blip(340 * r, 720 * r, 0.05, 0.022, 0.12, pan(x), 0.075);
+    }
+  };
+})();
+var koiPondId = 0;
 function initKoi(canvas, section, opts) {
   if (!canvas) return;
   /* no cursor to follow on touch devices / phones: hide the koi entirely */
@@ -85,15 +215,184 @@ function initKoi(canvas, section, opts) {
   }, { passive: true });
   document.addEventListener("mouseleave", function () { inside = false; });
   window.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest("a,button,input,textarea,select,label,[role=button]")) return;
+    if (e.target.closest && e.target.closest(INTERACTIVE)) return;
     var r = section.getBoundingClientRect();
     mouse = { x: e.clientX - r.left, y: e.clientY - r.top, at: performance.now() };
     inside = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= W && mouse.y <= H;
     var f = over(koi) ? koi : mate && over(mate) ? mate : null;
     if (f) transform(f);
+    else if (inside) for (var j = 0, n = 1 + (Math.random() < 0.6) + (Math.random() < 0.25); j < n; j++) {
+      var a = Math.random() * 6.283, d = j ? 6 + Math.random() * 14 : Math.random() * 4;
+      drop(mouse.x + Math.cos(a) * d, mouse.y + Math.sin(a) * d, Math.cos(a) * 8, Math.sin(a) * 8, j * (0.08 + Math.random() * 0.12));
+    }
   });
+  var pondId = "p" + koiPondId++;
+  KoiSound.ui();
   if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(section);
+    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; KoiSound.pond(pondId, visible); }).observe(section);
+  } else KoiSound.pond(pondId, true);
+
+  /* ── pond: hover glow, food, ripples ── */
+  var INTERACTIVE = "a,button,input,textarea,select,label,[role=button]";
+  var food = [], ripples = [], hoverEl = null, glowEl = null, glowR = 0, glow = 0, lastDrop = 0, MAX_FOOD = 9;
+  var LAND = 0.32, FADE = 1.8, EAT_MS = 0.28, SUCK = 42, BITE = 11;
+  var fedAt = typeof WeakMap === "function" ? new WeakMap() : null;
+  /* opts.hoverRoot: where hover/food listens (a fixed page-wide layer has no pointer events) */
+  var hoverRoot = (opts && opts.hoverRoot) || section;
+  hoverRoot.addEventListener("mouseover", function (e) {
+    var el = e.target.closest ? e.target.closest(INTERACTIVE) : null;
+    if (el && !hoverRoot.contains(el)) el = null;
+    if (el === hoverEl) return;
+    hoverEl = el;
+    if (!el) return;
+    glowEl = el; glowR = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    feedNear(el, e);
+  });
+  hoverRoot.addEventListener("mouseleave", function () { hoverEl = null; });
+  /* a few pellets fall just outside the element, on the side the cursor came from */
+  function feedNear(el, e) {
+    var now = performance.now();
+    if (now - lastDrop < 700 || (fedAt && now - (fedAt.get(el) || -1e9) < 5000)) return;
+    lastDrop = now; if (fedAt) fedAt.set(el, now);
+    var s = section.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var x0 = r.left - s.left, y0 = r.top - s.top, x1 = x0 + r.width, y1 = y0 + r.height;
+    var cx = Math.max(x0, Math.min(x1, e.clientX - s.left)), cy = Math.max(y0, Math.min(y1, e.clientY - s.top));
+    /* closest edge to the cursor decides which way is "out" */
+    var dl = cx - x0, dr = x1 - cx, dt_ = cy - y0, db = y1 - cy, m = Math.min(dl, dr, dt_, db), nx = 0, ny = 0;
+    if (m === dl) { cx = x0; nx = -1; } else if (m === dr) { cx = x1; nx = 1; } else if (m === dt_) { cy = y0; ny = -1; } else { cy = y1; ny = 1; }
+    var n = 1 + (Math.random() < 0.6) + (Math.random() < 0.25);
+    for (var j = 0; j < n; j++) {
+      var out = 12 + Math.random() * 18, along = (Math.random() - 0.5) * 36;
+      drop(cx + nx * out + ny * along, cy + ny * out + nx * along, nx * (8 + Math.random() * 10), ny * (8 + Math.random() * 10), j * (0.1 + Math.random() * 0.18));
+    }
+  }
+  function drop(x, y, vx, vy, delay) {
+    if (food.length >= MAX_FOOD) return;
+    food.push({ x: Math.max(8, Math.min(W - 8, x)), y: Math.max(8, Math.min(H - 8, y)), vx: vx || 0, vy: vy || 0,
+      r: 1.7 + Math.random() * 1.1, ph: Math.random() * 6.283, age: -(delay || 0), life: 16 + Math.random() * 8,
+      landed: false, eaten: -1, fading: false, gone: false, claim: null });
+  }
+  function ripple(x, y, s) { ripples.push({ x: x, y: y, s: s, age: 0 }); }
+  function eat(p, f) {
+    p.eaten = 0; f.seek = null; f.ate = true; f.sated = 0.5 + Math.random() * 0.8;
+    ripple(p.x, p.y, 0.7);
+    KoiSound.gulp(p.x / W);
+  }
+  function updateFood(dt) {
+    var fish = mate ? [koi, mate] : [koi];
+    food.forEach(function (p) {
+      p.age += dt;
+      if (p.age < 0) return;
+      if (p.eaten >= 0) { p.eaten += dt; return; }
+      if (!p.landed && p.age >= LAND) { p.landed = true; ripple(p.x, p.y, 1); KoiSound.plop(p.x / W); }
+      if (!p.landed) return;
+      /* drift on a slow, wandering surface current */
+      var tvx = Math.sin(t * 0.37 + p.ph) * 5 + 2, tvy = Math.cos(t * 0.29 + p.ph * 1.7) * 4;
+      var k = 1 - Math.exp(-dt * 0.8);
+      p.vx += (tvx - p.vx) * k; p.vy += (tvy - p.vy) * k;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.age > p.life) p.fading = true;
+      if (p.fading) return;
+      /* a mouth nearby draws the pellet in */
+      fish.forEach(function (f) {
+        if (p.eaten >= 0) return;
+        var h = f.spine[0], d = Math.hypot(h.x - p.x, h.y - p.y);
+        if (d < BITE) { eat(p, f); return; }
+        if (d < SUCK) { var q = 1 - Math.exp(-dt * 7 * (1 - d / SUCK)); p.x += (h.x - p.x) * q; p.y += (h.y - p.y) * q; }
+      });
+    });
+    food = food.filter(function (p) {
+      var dead = p.eaten > EAT_MS || (p.fading && p.age - p.life > FADE) ||
+        p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40;
+      if (dead) p.gone = true;
+      return !dead;
+    });
+    ripples = ripples.filter(function (r) { return (r.age += dt) < 1.9; });
+  }
+  /* nearest landed pellet; one another fish is already heading for counts as farther */
+  /* while the cursor is active the fish keeps following it and only snaps up food
+     that is on its way: close to its head or close to the cursor */
+  var NEAR_FISH = 120, NEAR_CURSOR = 110;
+  function onTheWay(f, p) {
+    return Math.hypot(p.x - f.head.x, p.y - f.head.y) < NEAR_FISH ||
+      (mouse && Math.hypot(p.x - mouse.x, p.y - mouse.y) < NEAR_CURSOR);
+  }
+  function pickFood(f, chase) {
+    var best = null, bd = 1e9, h = f.head;
+    food.forEach(function (p) {
+      if (!p.landed || p.eaten >= 0 || p.fading) return;
+      if (chase && !onTheWay(f, p)) return;
+      var d = Math.hypot(p.x - h.x, p.y - h.y) * (p.claim && p.claim !== f && p.claim.seek === p ? 1.8 : 1);
+      if (d < bd) { bd = d; best = p; }
+    });
+    return best;
+  }
+  /* cursor first: food only when it is on the way (or when the cursor is idle);
+     notice it after a beat, curve toward it, speed up near it */
+  function steer(f, now, dt) {
+    var chase = !!mouse && now - mouse.at <= 4000;
+    if (f.sated > 0) { f.sated -= dt; if (chase) return null; return { vx: Math.cos(f.head.a) * 40, vy: Math.sin(f.head.a) * 40, r: 1.6 }; }
+    var p = f.seek;
+    if (p && (p.gone || p.eaten >= 0 || p.fading || (chase && !onTheWay(f, p)))) { if (p.claim === f) p.claim = null; p = f.seek = null; }
+    if (!p) {
+      var c = pickFood(f, chase);
+      if (!c) { f.waitUntil = 0; return null; }
+      if (!f.waitUntil) f.waitUntil = now + (f.ate ? 150 + Math.random() * 400 : 300 + Math.random() * 800);
+      if (now < f.waitUntil) return null;
+      f.waitUntil = 0; p = f.seek = c; p.claim = f;
+    }
+    var h = f.head, dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy) || 1;
+    /* aim a little to one side, swinging: the approach curves instead of beelining */
+    var wob = Math.sin(t * 1.7 + f.ph * 3) * Math.min(22, d * 0.12), ux = dx / d, uy = dy / d;
+    dx -= uy * wob; dy += ux * wob; d = Math.hypot(dx, dy) || 1;
+    var sp = (90 + 70 * Math.max(0, Math.min(1, 1 - (d - 30) / 200))) * (1 + 0.25 * f.m);
+    return { vx: dx / d * sp, vy: dy / d * sp, r: 3.2 };
+  }
+  /* the water under a hovered element brightens: a soft halo, breathing slightly */
+  function drawGlow(dt) {
+    glow += ((hoverEl ? 1 : 0) - glow) * (1 - Math.exp(-dt * (hoverEl ? 5 : 2.5)));
+    if (glow < 0.01 || !glowEl || !glowEl.isConnected) return;
+    var s = section.getBoundingClientRect(), r = glowEl.getBoundingClientRect();
+    if (!r.width) return;
+    var x = r.left - s.left, y = r.top - s.top, w = r.width, h = r.height, rr = Math.min(glowR, w / 2, h / 2);
+    var a = glow * (0.85 + 0.15 * Math.sin(t * 1.8));
+    ctx.save();
+    ctx.shadowColor = "rgba(194,252,80," + (0.3 * a).toFixed(3) + ")"; ctx.shadowBlur = 26 * dpr;
+    ctx.fillStyle = "rgba(194,252,80," + (0.045 * a).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawPond() {
+    if (!food.length && !ripples.length) return;
+    ctx.save(); ctx.lineWidth = 1;
+    ripples.forEach(function (r) {
+      [0, 0.24].forEach(function (lag, i) {
+        var q = (r.age - lag) / 1.6;
+        if (q <= 0 || q >= 1) return;
+        var e = 1 - Math.pow(1 - q, 3);
+        ctx.strokeStyle = "rgba(214,240,196," + (0.26 * r.s * Math.pow(1 - q, 2) * (i ? 0.6 : 1)).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(r.x, r.y, 3 + (i ? 20 : 30) * r.s * e, 0, 6.283); ctx.stroke();
+      });
+    });
+    food.forEach(function (p) {
+      if (p.age < 0) return;
+      var q = Math.min(1, p.age / LAND), a = q * q, sc = 1 + (1 - q) * 1.4; /* falls in from above: big, then settles */
+      if (p.eaten >= 0) { var e = p.eaten / EAT_MS; a *= 1 - e; sc *= 1 - 0.7 * e; }
+      if (p.fading) { var fq = Math.min(1, (p.age - p.life) / FADE); a *= 1 - fq; sc *= 1 - 0.4 * fq; }
+      a *= 0.82 + 0.18 * Math.sin(t * 2.1 + p.ph);
+      if (a < 0.01) return;
+      var r = p.r * sc, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4.5);
+      g.addColorStop(0, "rgba(194,252,80," + (0.22 * a).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(194,252,80,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 4.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(208,255,128," + (0.9 * a).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255," + (0.5 * a).toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.3, r * 0.35, 0, 6.283); ctx.fill();
+    });
+    ctx.restore();
   }
 
   /* canvas ignores the pointer, so hover is hit-tested on the spine */
@@ -201,8 +500,8 @@ function initKoi(canvas, section, opts) {
   }
 
   /* head velocity smoothing, heading and the swaying spine — shared by both fish */
-  function swim(f, dvx, dvy, dt) {
-    var head = f.head, spine = f.spine, k = 1 - Math.exp(-dt * 2);
+  function swim(f, dvx, dvy, dt, resp) {
+    var head = f.head, spine = f.spine, k = 1 - Math.exp(-dt * (resp || 2));
     head.vx += (dvx - head.vx) * k; head.vy += (dvy - head.vy) * k;
     head.x += head.vx * dt; head.y += head.vy * dt;
     var speed = Math.hypot(head.vx, head.vy);
@@ -235,8 +534,11 @@ function initKoi(canvas, section, opts) {
     var maxSp = (wander ? 50 : 130) * (1 + 0.3 * koi.m), sp = maxSp * Math.min(1, Math.max(0, (dist - 50) / 260));
     if (!wander && dist < 50) sp = 10;
     morph(koi, now); if (mate) morph(mate, now);
-    swim(koi, dx / dist * sp, dy / dist * sp, dt);
-    if (mate) {
+    var fk = steer(koi, now, dt), fm = mate && steer(mate, now, dt);
+    if (fk) swim(koi, fk.vx, fk.vy, dt, fk.r);
+    else swim(koi, dx / dist * sp, dy / dist * sp, dt);
+    if (fm) swim(mate, fm.vx, fm.vy, dt, fm.r);
+    else if (mate) {
       /* companion: a point beside and a little behind the green koi, drifting slowly */
       var a = head.a, side = 46 + 14 * Math.sin(t * 0.4), back = 34 + 12 * Math.sin(t * 0.27 + 1);
       var mtx = head.x - Math.cos(a) * back + Math.cos(a + Math.PI / 2) * side;
@@ -246,11 +548,65 @@ function initKoi(canvas, section, opts) {
       if (mv > cap) { mvx *= cap / mv; mvy *= cap / mv; }
       swim(mate, mvx, mvy, dt);
     }
-    draw();
+    updateFood(dt);
+    draw(dt);
+    drawPond();
     drawFx(dt);
     drawPearl(now);
+    occlude();
     stain(dt);
+    light(dt);
     updateCursor();
+  }
+  /* opts.behind: a selector. The fish swims behind every match: its box (with its
+     rounded corners) is erased from the koi canvas each frame, so a page-wide layer
+     sitting over the content still reads as water under those elements. */
+  var behindSel = opts && opts.behind, behindEls = [], behindScan = 0;
+  function occlude() {
+    if (!behindSel) return;
+    if ((behindScan -= 0.016) <= 0) { behindEls = Array.prototype.slice.call(document.querySelectorAll(behindSel)); behindScan = 1; }
+    var s = section.getBoundingClientRect();
+    ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000";
+    behindEls.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < s.top || r.top > s.bottom || r.right < s.left || r.left > s.right) return;
+      var rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(r.left - s.left, r.top - s.top, r.width, r.height, rad);
+      else ctx.rect(r.left - s.left, r.top - s.top, r.width, r.height);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+  /* opts.light: a selector. Each match gets --lit (0..1): it brightens quickly while a
+     fish swims over it and dims back slowly after it leaves, like a lantern under
+     the water. <html> gets .koi-live so the page only dims them when koi are here. */
+  var lightSel = opts && opts.light, lights = [], lightScan = 0;
+  if (lightSel) document.documentElement.classList.add("koi-live");
+  function light(dt) {
+    if (!lightSel) return;
+    if ((lightScan -= dt) <= 0) { lights = Array.prototype.slice.call(document.querySelectorAll(lightSel)); lightScan = 1; }
+    /* light spreads from the fish: full within FULL px of the card's box, fading to
+       nothing at REACH px, so a koi swimming past at the card's height (in the
+       gutter beside it) still lights it, more as it gets closer */
+    var s = section.getBoundingClientRect(), fish = mate ? [koi, mate] : [koi], FULL = 40, REACH = 260;
+    lights.forEach(function (el) {
+      var r = el.getBoundingClientRect(), on = 0;
+      if (r.width && r.bottom > s.top - REACH && r.top < s.bottom + REACH) {
+        var x0 = r.left - s.left, y0 = r.top - s.top, x1 = r.right - s.left, y1 = r.bottom - s.top, d = 1e9;
+        fish.forEach(function (f) {
+          for (var i = 0; i < N; i += 3) {
+            var p = f.spine[i];
+            d = Math.min(d, Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(y0 - p.y, 0, p.y - y1)));
+          }
+        });
+        on = Math.max(0, Math.min(1, 1 - (d - FULL) / (REACH - FULL)));
+        on = on * on * (3 - 2 * on);
+      }
+      var cur = el._lit || 0, nxt = cur + (on - cur) * (1 - Math.exp(-dt * (on > cur ? 4 : 0.45)));
+      if (Math.abs(nxt - on) < 0.002) nxt = on;
+      if (nxt !== cur) { el._lit = nxt; el.style.setProperty("--lit", nxt.toFixed(3)); }
+    });
   }
   /* headline paint: fade what's there, then stamp the fish again while it's under the text */
   function stain(dt) {
@@ -529,9 +885,10 @@ function initKoi(canvas, section, opts) {
     c.translate(-h.x + (shadow ? SHADOW.x : 0), -h.y + (shadow ? SHADOW.y : 0));
     drawFish(c, fish, shadow); c.restore();
   }
-  function draw() {
+  function draw(dt) {
     var fish = mate ? [mate, koi] : [koi];
     ctx.clearRect(0, 0, W, H);
+    drawGlow(dt);
     /* drop shadow: opaque silhouettes offscreen, blurred and faded onto the floor */
     octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, W, H);
     fish.forEach(function (f) { place(octx, f, true); });

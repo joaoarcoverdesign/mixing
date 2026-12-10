@@ -634,9 +634,9 @@
       es: "Sin contratos. Sin colas. Solo buen diseño."
     },
     "home.closing.title": {
-      en: 'Ready to have a designer <em>who truly gets it?</em>',
-      pt: 'Pronto para ter um designer <em>que realmente entende?</em>',
-      es: '¿Listo para tener un diseñador <em>que de verdad lo entiende?</em>'
+      en: 'Need a fresh direction <em>for the website in front of you?</em>',
+      pt: 'Precisa de uma nova direção <em>para o site que está na sua frente?</em>',
+      es: '¿Necesitas una nueva dirección <em>para el sitio que tienes delante?</em>'
     },
     "home.closing.cta": {
       en: "Start a conversation →",
