@@ -234,14 +234,16 @@ function initKoi(canvas, section, opts) {
 
   /* ── pond: hover glow, food, ripples ── */
   var INTERACTIVE = "a,button,input,textarea,select,label,[role=button]";
-  var food = [], ripples = [], hoverEl = null, glowEl = null, glowR = 0, glow = 0, lastDrop = 0, MAX_FOOD = 9;
+  var food = [], ripples = [], hoverEl = null, glowEl = null, glowR = 0, glow = 0, lastDrop = 0, MAX_FOOD = 9, FOOD_ENABLED = false; /* pellets turned off */
   var LAND = 0.32, FADE = 1.8, EAT_MS = 0.28, SUCK = 42, BITE = 11;
   var fedAt = typeof WeakMap === "function" ? new WeakMap() : null;
   /* opts.hoverRoot: where hover/food listens (a fixed page-wide layer has no pointer events) */
   var hoverRoot = (opts && opts.hoverRoot) || section;
   hoverRoot.addEventListener("mouseover", function (e) {
     var el = e.target.closest ? e.target.closest(INTERACTIVE) : null;
-    if (el && !hoverRoot.contains(el)) el = null;
+    /* hero mockup cards are role=button but get no pond glow: their box includes the
+       screenshot's transparent shadow margin, so the glow showed as a stray rectangle */
+    if (el && (!hoverRoot.contains(el) || el.classList.contains("mock-card"))) el = null;
     if (el === hoverEl) return;
     hoverEl = el;
     if (!el) return;
@@ -267,7 +269,7 @@ function initKoi(canvas, section, opts) {
     }
   }
   function drop(x, y, vx, vy, delay) {
-    if (food.length >= MAX_FOOD) return;
+    if (!FOOD_ENABLED || food.length >= MAX_FOOD) return;
     food.push({ x: Math.max(8, Math.min(W - 8, x)), y: Math.max(8, Math.min(H - 8, y)), vx: vx || 0, vy: vy || 0,
       r: 1.7 + Math.random() * 1.1, ph: Math.random() * 6.283, age: -(delay || 0), life: 16 + Math.random() * 8,
       landed: false, eaten: -1, fading: false, gone: false, claim: null });
